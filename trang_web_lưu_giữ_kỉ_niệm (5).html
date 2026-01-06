@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Thư Viện Kỉ Niệm</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: #f7f7fb;
+    }
+
+    header {
+      text-align: center;
+      padding: 50px 20px;
+      background: linear-gradient(120deg, #ff9a9e, #fad0c4);
+      color: white;
+    }
+
+    header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+    }
+
+    /* ===== GALLERY ===== */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+      padding: 40px;
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    .photo {
+      position: relative;
+      cursor: pointer;
+      overflow: hidden;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    }
+
+    .photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s ease;
+    }
+
+    .photo:hover img {
+      transform: scale(1.1);
+    }
+
+    /* ===== MODAL ===== */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 20px;
+      max-width: 500px;
+      width: 90%;
+      padding: 25px;
+      animation: zoomIn 0.3s ease;
+      text-align: center;
+    }
+
+    .modal-content img {
+      width: 100%;
+      border-radius: 15px;
+      margin-bottom: 15px;
+    }
+
+    .modal-content h2 {
+      margin: 0;
+    }
+
+    .modal-content span {
+      color: #888;
+      font-size: 0.9rem;
+    }
+
+    .close {
+      position: absolute;
+      top: 20px;
+      right: 25px;
+      font-size: 30px;
+      color: white;
+      cursor: pointer;
+    }
+
+    @keyframes zoomIn {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📸 Thư Viện Kỉ Niệm</h1>
+  <p>Chạm vào từng bức ảnh để xem câu chuyện bên trong</p>
+</header>
+
+<div style="max-width:1200px;margin:auto;padding:20px;">
+  <div style="background:white;padding:20px;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,0.1);margin-bottom:30px;">
+    <h3>➕ Thêm ảnh kỉ niệm</h3>
+    <input type="file" id="uploadImg" accept="image/*" />
+    <input type="text" id="uploadTitle" placeholder="Tiêu đề" style="width:100%;margin:10px 0;padding:10px;border-radius:8px;border:1px solid #ccc;" />
+    <input type="text" id="uploadDate" placeholder="Ngày tháng" style="width:100%;margin-bottom:10px;padding:10px;border-radius:8px;border:1px solid #ccc;" />
+    <button onclick="addPhoto()" style="padding:10px 25px;border:none;border-radius:20px;background:#ff7eb3;color:white;cursor:pointer;">Lưu ảnh</button>
+  </div>
+</div>
+
+<div class="gallery" id="gallery"></div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+  <span class="close" onclick="closeModal()">&times;</span>
+  <div class="modal-content">
+    <img id="modalImg" />
+    <h2 id="modalTitle"></h2>
+    <span id="modalDate"></span>
+  </div>
+</div>
+
+<script>
+  /* ===== DỮ LIỆU ẢNH ===== */
+  let photos = JSON.parse(localStorage.getItem('photos') || '[]');
+
+  const gallery = document.getElementById('gallery');
+  const modal = document.getElementById('modal');
+  const modalImg = document.getElementById('modalImg');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalDate = document.getElementById('modalDate');
+
+  let startX = 0;
+  let endX = 0;
+
+  photos.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'photo';
+    div.innerHTML = `<img src="${p.img}">`;
+    div.onclick = () => openModal(p);
+    gallery.appendChild(div);
+  });
+
+  let currentIndex = 0;
+
+  function openModal(p) {
+    currentIndex = photos.indexOf(p);
+    showPhoto();
+    modal.style.display = 'flex';
+  }
+
+  function showPhoto() {
+    const p = photos[currentIndex];
+    modalImg.src = p.img;
+    modalTitle.textContent = p.title;
+    modalDate.textContent = p.date;
+  }
+
+  function addPhoto() {
+    const file = document.getElementById('uploadImg').files[0];
+    const title = document.getElementById('uploadTitle').value;
+    const date = document.getElementById('uploadDate').value;
+
+    if (!file || !title) return alert('Vui lòng chọn ảnh và nhập tiêu đề');
+
+    const reader = new FileReader();
+    reader.onload = function () {
+      const photo = { img: reader.result, title, date };
+      photos.unshift(photo);
+      localStorage.setItem('photos', JSON.stringify(photos));
+      renderGallery();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderGallery() {
+    gallery.innerHTML = '';
+    photos.forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'photo';
+      div.innerHTML = `<img src="${p.img}">`;
+      div.onclick = () => openModal(p);
+      gallery.appendChild(div);
+    });
+  }
+
+  function closeModal() {
+    modal.style.display = 'none';
+  }
+
+  // ===== VUỐT TRÊN ĐIỆN THOẠI =====
+  modal.addEventListener('touchstart', e => {
+    startX = e.touches[0].clientX;
+  });
+
+  modal.addEventListener('touchend', e => {
+    endX = e.changedTouches[0].clientX;
+    handleSwipe();
+  });
+
+  function handleSwipe() {
+    if (startX - endX > 50) {
+      nextPhoto();
+    } else if (endX - startX > 50) {
+      prevPhoto();
+    }
+  }
+
+  function nextPhoto() {
+    currentIndex = (currentIndex + 1) % photos.length;
+    showPhoto();
+  }
+
+  function prevPhoto() {
+    currentIndex = (currentIndex - 1 + photos.length) % photos.length;
+    showPhoto();
+  }
+</script>
+
+</body>
+</html>
